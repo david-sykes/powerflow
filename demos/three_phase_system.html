@@ -1,0 +1,1122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three-Phase System Probes</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --panel: #ffffff; --fg: #1d1d1b; --muted: #6b6a64; --grid: #e2e0d8;
+    --a: #dc2626; --b: #ca8a04; --c: #2563eb; --n: #57534e; --earth: #15803d; --warn: #b45309;
+    --stator: #d6d3cb; --rotor: #57534e; --rotorS: #a8a29e; --hl: rgba(0,0,0,.08);
+    --p0: #7c3aed; --p1: #059669; --p2: #db2777; --p3: #0891b2; --p4: #ea580c; --p5: #4d7c0f; --p6: #4f46e5; --p7: #be185d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151513; --panel: #1e1e1b; --fg: #ebeae4; --muted: #9b9a93; --grid: #2e2e2a;
+      --a: #f87171; --b: #facc15; --c: #60a5fa; --n: #d6d3d1; --earth: #4ade80; --warn: #fbbf24;
+      --stator: #3a3a35; --rotor: #a8a29e; --rotorS: #57534e; --hl: rgba(255,255,255,.1);
+      --p0: #a78bfa; --p1: #34d399; --p2: #f472b6; --p3: #22d3ee; --p4: #fb923c; --p5: #a3e635; --p6: #818cf8; --p7: #f9a8d4;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, sans-serif; }
+  main { max-width: 1400px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--grid); border-radius: 8px; padding: 14px; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  button { font: inherit; font-size: 14px; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--grid); background: var(--panel); color: var(--fg); cursor: pointer; }
+  button.on { border-color: var(--fg); font-weight: 600; }
+  select { font: inherit; font-size: 13px; padding: 2px 4px; border-radius: 5px; border: 1px solid var(--grid); background: var(--panel); color: var(--fg); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .bar .note { margin: 0; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .warn { color: var(--warn); }
+  .slider { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .slider b { color: var(--fg); font-variant-numeric: tabular-nums; min-width: 52px; display: inline-block; }
+  input[type=range] { width: 140px; }
+  .modes label { font-size: 14px; display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  canvas { width: 100%; display: block; }
+  #diag { cursor: default; }
+  .status { font-size: 13px; color: var(--muted); min-height: 1.5em; margin-top: 6px; }
+  .row3 { display: grid; grid-template-columns: 310px 1fr 330px; gap: 16px; margin-top: 16px; align-items: start; }
+  .row3b { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 16px; margin-top: 16px; align-items: start; }
+  @media (max-width: 1100px) { .row3, .row3b { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 760px) { .row3, .row3b { grid-template-columns: 1fr; } }
+  .probe { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; padding: 6px 0; border-top: 1px solid var(--grid); font-size: 13px; }
+  .probe .num { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .probe .lbl { font-weight: 600; }
+  .probe .val { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .probe button { padding: 0 7px; font-size: 13px; height: 22px; }
+  .legend { font-size: 13px; color: var(--muted); margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .sw { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+  .tx { border-top: 1px solid var(--grid); padding: 8px 0; font-size: 13px; }
+  .tx:first-of-type { border-top: 0; }
+  .tx .sel { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 4px 0; }
+  .tx .res { color: var(--muted); }
+  .load { display: grid; grid-template-columns: 120px 1fr 92px; gap: 6px; align-items: center; font-size: 13px; padding: 4px 0; border-top: 1px solid var(--grid); }
+  .load input[type=range] { width: 100%; }
+  .load .r { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .sld { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0; font-size: 12px; }
+  .sld .bus { border: 2px solid var(--fg); border-radius: 4px; padding: 2px 6px; text-align: center; font-variant-numeric: tabular-nums; }
+  .sld .br { color: var(--muted); text-align: center; padding: 0 2px; }
+  .sld .ld { border: 1px dashed var(--fg); border-radius: 4px; padding: 2px 6px; text-align: center; }
+  table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; width: 100%; margin-top: 6px; }
+  td, th { padding: 3px 4px; border-top: 1px solid var(--grid); text-align: left; }
+  th { font-weight: 600; color: var(--muted); }
+  ul.pm { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+  ul.pm li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Three-phase system: from real wiring to the power flow model</h1>
+  <p class="sub">Click the circuit to add probes. Watch the voltages and currents as waveforms and phasors. Then see what the one-line power flow model keeps.</p>
+
+  <div class="panel bar">
+    <span id="presets"></span>
+    <span class="note">Examples only. Practice varies by utility and country.</span>
+    <label class="slider">Frequency <select id="freq"><option value="50">50 Hz</option><option value="60">60 Hz</option></select></label>
+    <label class="slider">LV system <select id="lvsys"><option value="400">230/400 V</option><option value="208">120/208 V</option></select></label>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <div class="bar" style="margin-bottom:8px">
+      <span class="modes bar">
+        <b style="font-size:13px">Probe mode:</b>
+        <label><input type="radio" name="mode" value="v" checked> Voltage to earth</label>
+        <label><input type="radio" name="mode" value="vv"> Between two points</label>
+        <label><input type="radio" name="mode" value="i"> Current</label>
+      </span>
+      <button id="clear">Clear probes</button>
+      <button id="play">Pause</button>
+      <span class="slider">Speed <input type="range" id="speed" min="0.1" max="2" step="0.05" value="1"> <b id="speedv"></b></span>
+      <span class="slider">Time ωt <input type="range" id="t" min="0" max="720" step="1"> <b id="tv"></b></span>
+    </div>
+    <canvas id="diag"></canvas>
+    <div class="status" id="status"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--a)"></span>phase a / core limb a</span>
+      <span><span class="sw" style="background:var(--b)"></span>phase b / limb b</span>
+      <span><span class="sw" style="background:var(--c)"></span>phase c / limb c</span>
+      <span><span class="sw" style="background:var(--n)"></span>neutral</span>
+      <span><span class="sw" style="background:var(--earth)"></span>earth</span>
+      <span>Winding colour = core limb. Two windings of the same colour share a limb, so their voltages are in phase. Dots mark matching ends. Line impedance is ignored, so every voltage stays at nominal.</span>
+    </div>
+  </div>
+
+  <div class="row3">
+    <div class="panel">
+      <h2>Probes</h2>
+      <div id="probes"></div>
+      <label class="slider" style="margin-top:10px"><input type="checkbox" id="pu" checked> Per unit (each value ÷ its own base)</label>
+      <div class="note">Voltage base: the nominal line-to-neutral peak at that voltage level. Current base: the peak current of 20 kVA of three-phase load at that level.</div>
+    </div>
+    <div class="panel">
+      <h2>Waveforms (two cycles)</h2>
+      <canvas id="wave"></canvas>
+      <div class="note" id="wavenote"></div>
+    </div>
+    <div class="panel">
+      <h2>Phasors</h2>
+      <canvas id="phasor"></canvas>
+      <div class="bar" style="margin-top:6px">
+        <label class="slider"><input type="radio" name="rot" value="1" checked> Rotating at ω</label>
+        <label class="slider"><input type="radio" name="rot" value="0"> Frozen (generator a at 0°)</label>
+      </div>
+      <div class="note">Solid arrows are voltages. Dashed arrows are currents, drawn to their own scale. Arrow length is the peak, √2 × the RMS phasor, so its shadow on the real axis is the waveform value now.</div>
+    </div>
+  </div>
+
+  <div class="row3b">
+    <div class="panel">
+      <h2>Vector groups</h2>
+      <div id="txctl"></div>
+      <div class="note">Clock number × 30° is how far the LV line-to-neutral voltage lags the HV one. Dyn11: LV leads by 30°. Dyn1: LV lags by 30°.</div>
+    </div>
+    <div class="panel">
+      <h2>LV loads</h2>
+      <div id="loadctl"></div>
+      <div class="bar" style="margin-top:8px"><button id="balance">Balanced loads (a–b load off)</button><button id="h1off">Turn off home 1</button></div>
+      <div class="note">Each load is a constant impedance sized to take the set power at nominal voltage. Homes 0.95 lagging, motor 0.85 lagging, a–b load 1.0.</div>
+    </div>
+    <div class="panel">
+      <h2>What the model sees</h2>
+      <div id="model"></div>
+    </div>
+  </div>
+</main>
+
+<script id="model-script">
+'use strict';
+// =====================================================================
+// Circuit model: pure functions, no DOM. All phasors are complex RMS.
+// v(t) = Re{ sqrt(2) * V * e^(j w t) }.
+// =====================================================================
+const SQ2 = Math.SQRT2, SQ3 = Math.sqrt(3), DEG = Math.PI / 180;
+const cx = (re, im = 0) => ({ re, im });
+const ZERO = cx(0);
+const cadd = (a, b) => cx(a.re + b.re, a.im + b.im);
+const csub = (a, b) => cx(a.re - b.re, a.im - b.im);
+const cmul = (a, b) => cx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+const cdiv = (a, b) => { const d = b.re * b.re + b.im * b.im; return cx((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
+const cscale = (a, k) => cx(a.re * k, a.im * k);
+const cconj = a => cx(a.re, -a.im);
+const cabs = a => Math.hypot(a.re, a.im);
+const carg = a => Math.atan2(a.im, a.re);
+const cpolar = (m, ang) => cx(m * Math.cos(ang), m * Math.sin(ang));
+const csum = arr => arr.reduce(cadd, ZERO);
+
+const PH = ['a', 'b', 'c'];
+const isStar = c => c !== 'D' && c !== 'd';
+const isEarthed = c => c === 'YN' || c === 'yn';
+const validClocks = (hv, lv) => ((hv === 'D') === (lv === 'd')) ? [0, 6] : [1, 5, 7, 11];
+const vectorGroup = tx => tx.hv + tx.lv + tx.clock;
+
+// One winding per core limb k (k = 0, 1, 2 = limbs a, b, c).
+// Each winding joins terminal p to terminal q ('N' = star point).
+// Delta 'AB': limb a sits between a and b. Delta 'AC': limb a sits between a and c.
+function layout(conn, type) {
+  if (isStar(conn)) return [0, 1, 2].map(k => ({ p: k, q: 'N' }));
+  return [0, 1, 2].map(k => ({ p: k, q: type === 'AB' ? (k + 1) % 3 : (k + 2) % 3 }));
+}
+
+// How each clock number is built. The clock number names a wiring; the phase
+// shift is NOT stored here. It follows from solving the windings (see solveSystem).
+// s = +1: LV winding has the same polarity as the HV winding on its limb. s = -1: reversed.
+function txWiring(tx) {
+  const k = tx.clock, hvD = tx.hv === 'D', lvD = tx.lv === 'd';
+  if (hvD === lvD) return { hv: layout(tx.hv, 'AB'), lv: layout(tx.lv, 'AB'), s: k === 0 ? 1 : -1 };
+  if (hvD) return { hv: layout('D', (k === 11 || k === 5) ? 'AB' : 'AC'), lv: layout(tx.lv), s: (k === 11 || k === 1) ? 1 : -1 };
+  return { hv: layout(tx.hv), lv: layout('d', (k === 1 || k === 7) ? 'AB' : 'AC'), s: (k === 1 || k === 11) ? 1 : -1 };
+}
+
+// Rated voltage across one winding: a star winding sees V_LN, a delta winding sees V_LL.
+const ratedWinding = (conn, VLL) => isStar(conn) ? VLL / SQ3 : VLL;
+
+// Terminal voltages -> voltage across each winding.
+const windingV = (lay, V, VN) => lay.map(w => csub(V[w.p], w.q === 'N' ? VN : V[w.q]));
+
+// Winding voltages -> terminal voltages, with no zero-sequence part
+// (star point at 0 V; for a delta, va + vb + vc = 0).
+function terminalsFromWindings(lay, W) {
+  if (lay[0].q === 'N') return W.slice();
+  return [0, 1, 2].map(x => {
+    let s = ZERO;
+    lay.forEach((w, k) => { if (w.p === x) s = cadd(s, W[k]); if (w.q === x) s = csub(s, W[k]); });
+    return cscale(s, 1 / 3);
+  });
+}
+// Winding currents -> terminal currents. A winding current flows from q to p through the winding.
+function terminalsFromWindingI(lay, Iw) {
+  if (lay[0].q === 'N') return Iw.slice();
+  return [0, 1, 2].map(x => {
+    let s = ZERO;
+    lay.forEach((w, k) => { if (w.p === x) s = cadd(s, Iw[k]); if (w.q === x) s = csub(s, Iw[k]); });
+    return s;
+  });
+}
+// Terminal currents -> winding currents (a delta: no circulating current assumed).
+function windingIFromTerminals(lay, I) {
+  if (lay[0].q === 'N') return I.slice();
+  return lay.map(w => cscale(csub(I[w.p], I[w.q]), 1 / 3));
+}
+
+// Can zero-sequence (neutral) current from the LV feeder find a closed path?
+// Walk up from the distribution transformer towards the generator.
+function zeroPath(txs) {
+  for (let i = txs.length - 1; i >= 0; i--) {
+    const tx = txs[i], upConn = tx[tx.up];
+    if (!isStar(upConn)) return { closed: true, at: i, why: 'delta' };
+    if (!isEarthed(upConn)) return { closed: false, at: i, side: tx.up };
+    if (i === 0) return { closed: true, at: -1, why: 'generator' };
+    const prev = txs[i - 1], dnConn = prev[prev.down];
+    if (!isEarthed(dnConn)) return { closed: false, at: i - 1, side: prev.down };
+  }
+}
+
+// cfg = { levels: [V_LL of each section], txs: [3 transformers], loads: [...] }
+// Sections: 0 generator bus, 1 HV line, 2 MV line, 3 LV feeder.
+function solveSystem(cfg) {
+  const L = cfg.levels;
+  const secOf = (tx, side) => side === 'hv' ? tx.hvSec : tx.lvSec;
+  const T = cfg.txs.map(tx => {
+    const w = txWiring(tx);
+    const m = w.s * ratedWinding(tx.lv, L[tx.lvSec]) / ratedWinding(tx.hv, L[tx.hvSec]); // W_lv = m * W_hv (same limb)
+    return { tx, w, m, rDown: tx.down === 'lv' ? m : 1 / m, lay: { hv: w.hv, lv: w.lv }, upSec: secOf(tx, tx.up), downSec: secOf(tx, tx.down) };
+  });
+
+  // 1. Balanced voltages: generator EMFs, then each ideal transformer in turn.
+  const V = [];
+  V[0] = [0, -120, 120].map(d => cpolar(L[0] / SQ3, d * DEG));
+  for (const t of T) {
+    const Wup = windingV(t.lay[t.tx.up], V[t.upSec], ZERO);
+    const Wdown = Wup.map(w => cscale(w, t.rDown));   // same limb, same phase
+    V[t.downSec] = terminalsFromWindings(t.lay[t.tx.down], Wdown);
+  }
+
+  // 2. LV loads as constant admittances.
+  const VLN = L[3] / SQ3, VLL = L[3];
+  const Y = cfg.loads.map(ld => {
+    const P = ld.on ? ld.P * 1000 : 0;
+    const S = cx(P, P * Math.tan(Math.acos(ld.pf)));
+    if (ld.kind === 'home') return cscale(cconj(S), 1 / (VLN * VLN));
+    if (ld.kind === 'motor') return cscale(cconj(S), 1 / (3 * VLL * VLL)); // one third per delta branch
+    return cscale(cconj(S), 1 / (VLL * VLL));
+  });
+
+  // 3. Neutral: earthed with a return path, floating, or blocked.
+  const lvConn = cfg.txs[2].lv;
+  let nMode, path = null;
+  if (!isStar(lvConn)) nMode = 'none';
+  else { path = zeroPath(cfg.txs); nMode = path.closed ? 'closed' : 'blocked'; }
+  const off = [ZERO, ZERO, ZERO, ZERO];               // zero-sequence voltage added to each section
+  const star = cfg.txs.map(() => ({ hv: ZERO, lv: ZERO }));
+  let Vnf = ZERO;                                       // floating star point of the homes
+  if (nMode !== 'closed') {
+    let num = ZERO, den = ZERO;
+    cfg.loads.forEach((ld, i) => { if (ld.kind === 'home') { num = cadd(num, cmul(Y[i], V[3][ld.k])); den = cadd(den, Y[i]); } });
+    Vnf = cabs(den) > 1e-15 ? cdiv(num, den) : ZERO;
+  }
+  if (nMode === 'blocked') {
+    // No zero-sequence current can flow, so the windings take a zero-sequence voltage instead.
+    let z = cscale(Vnf, -1);                            // zero-sequence part of the LV winding voltages
+    if (isEarthed(lvConn)) off[3] = z; else star[2].lv = Vnf;
+    for (let i = 2; i >= 0; i--) {
+      const t = T[i], up = t.tx.up, upConn = t.tx[up];
+      const zin = cscale(z, 1 / t.rDown);
+      if (!isEarthed(upConn)) { if (isStar(upConn)) star[i][up] = cscale(zin, -1); break; }
+      off[t.upSec] = zin;
+      if (i === 0) break;
+      const p = T[i - 1], dn = p.tx.down, dnConn = p.tx[dn];
+      if (isEarthed(dnConn)) { z = zin; continue; }
+      if (isStar(dnConn)) star[i - 1][dn] = zin;
+      break;
+    }
+  }
+  const Vph = sec => [0, 1, 2].map(k => cadd(V[sec][k], off[sec]));
+  const Vlv = Vph(3);
+  const Vn = nMode === 'none' ? Vnf : star[2].lv;
+
+  // 4. Load currents (out of the phase wires; In returns in the neutral).
+  const loads = cfg.loads.map((ld, i) => {
+    const I = [ZERO, ZERO, ZERO]; let In = ZERO;
+    if (ld.kind === 'home') { I[ld.k] = cmul(Y[i], csub(Vlv[ld.k], Vn)); In = I[ld.k]; }
+    else if (ld.kind === 'motor') {
+      const Iab = cmul(Y[i], csub(Vlv[0], Vlv[1])), Ibc = cmul(Y[i], csub(Vlv[1], Vlv[2])), Ica = cmul(Y[i], csub(Vlv[2], Vlv[0]));
+      I[0] = csub(Iab, Ica); I[1] = csub(Ibc, Iab); I[2] = csub(Ica, Ibc);
+    } else { const Iab = cmul(Y[i], csub(Vlv[0], Vlv[1])); I[0] = Iab; I[1] = cscale(Iab, -1); }
+    let S = csub(ZERO, cmul(Vn, cconj(In)));
+    for (let k = 0; k < 3; k++) S = cadd(S, cmul(Vlv[k], cconj(I[k])));
+    return { I, In, S };
+  });
+
+  // 5. Currents back up the chain, by ampere-turn balance on each core limb.
+  const I = [];
+  I[3] = [0, 1, 2].map(k => csum(loads.map(l => l.I[k])));
+  const In = csum(loads.map(l => l.In));
+  const earth = cfg.txs.map(() => ({ hv: ZERO, lv: ZERO }));  // current from star point into earth
+  const circ = cfg.txs.map(() => ZERO);                        // zero-sequence current circulating in a delta
+  let Iout = I[3];
+  for (let i = 2; i >= 0; i--) {
+    const t = T[i], dn = t.tx.down, up = t.tx.up;
+    const IwD = windingIFromTerminals(t.lay[dn], Iout);
+    if (i < 2 && isEarthed(t.tx[dn])) earth[i][dn] = cscale(csum(Iout), -1);
+    const IwU = IwD.map(x => cscale(x, t.rDown));              // W_dn I_dn* = W_up I_up*
+    if (isStar(t.tx[up])) { if (isEarthed(t.tx[up])) earth[i][up] = csum(IwU); }
+    else circ[i] = cscale(csum(IwU), 1 / 3);
+    I[t.upSec] = terminalsFromWindingI(t.lay[up], IwU);
+    Iout = I[t.upSec];
+  }
+  const genEarth = cscale(csum(I[0]), -1);
+
+  // 6. Checks and summaries.
+  let Sgen = ZERO;
+  for (let k = 0; k < 3; k++) Sgen = cadd(Sgen, cmul(V[0][k], cconj(I[0][k])));
+  const Sload = csum(loads.map(l => l.S));
+  const Sph = [0, 1, 2].map(k => cmul(csub(Vlv[k], Vn), cconj(I[3][k])));
+  const shift = T.map(t => carg(cdiv(V[t.tx.lvSec][0], V[t.tx.hvSec][0])) / DEG); // LV a relative to HV a
+  return { levels: L, T, V, off, star, Vph, Vn, Vnf, nMode, path, loads, I, In, earth, circ, genEarth, Sgen, Sload, Sph, shift, cfgLoads: cfg.loads };
+}
+
+// ---- Probe evaluation (pure) ----
+function nodeVoltage(M, n) {
+  if (n.t === 'ph') return cadd(M.V[n.sec][n.k], M.off[n.sec]);
+  if (n.t === 'n') return M.Vn;
+  if (n.t === 'star') return M.star[n.tx][n.side];
+  return ZERO; // generator star point, earthed
+}
+function nodeSec(M, n) {
+  if (n.t === 'ph') return n.sec;
+  if (n.t === 'n') return 3;
+  if (n.t === 'star') { const tx = M.T[n.tx].tx; return n.side === 'hv' ? tx.hvSec : tx.lvSec; }
+  return 0;
+}
+// LV feeder: the current in a wire segment is the sum of the loads beyond it.
+function branchCurrent(M, b) {
+  if (b.t === 'line') {
+    if (b.sec < 3) return M.I[b.sec][b.k];
+    return csum(M.loads.filter((l, i) => i >= b.seg).map(l => l.I[b.k]));
+  }
+  if (b.t === 'nline') return csum(M.loads.filter((l, i) => i >= b.seg).map(l => l.In)); // towards the transformer
+  if (b.t === 'load') return b.k === 'n' ? M.loads[b.li].In : M.loads[b.li].I[b.k];
+  if (b.t === 'earth') return M.earth[b.tx][b.side];
+  return M.genEarth;
+}
+function branchSec(M, b) {
+  if (b.t === 'line') return b.sec;
+  if (b.t === 'nline' || b.t === 'load') return 3;
+  if (b.t === 'earth') { const tx = M.T[b.tx].tx; return b.side === 'hv' ? tx.hvSec : tx.lvSec; }
+  return 0;
+}
+</script>
+
+<script>
+'use strict';
+// =====================================================================
+// State
+// =====================================================================
+const $ = id => document.getElementById(id);
+const SBASE = 20000;   // VA, for per-unit currents
+const PRESETS = {
+  iec: { label: 'Example: IEC (UK/Europe)', f: 50, levels: [20000, 132000, 11000, 400], groups: [['YN', 'd', 11], ['YN', 'yn', 0], ['D', 'yn', 11]] },
+  na: { label: 'Example: North America (ANSI)', f: 60, levels: [20000, 138000, 12470, 208], groups: [['YN', 'd', 1], ['YN', 'yn', 0], ['D', 'yn', 1]] },
+};
+const S = {
+  preset: 'iec', f: 50, levels: [20000, 132000, 11000, 400],
+  txs: [
+    { name: 'Step-up', hv: 'YN', lv: 'd', clock: 11, hvSec: 1, lvSec: 0, up: 'lv', down: 'hv' },
+    { name: 'Grid', hv: 'YN', lv: 'yn', clock: 0, hvSec: 1, lvSec: 2, up: 'hv', down: 'lv' },
+    { name: 'Distribution', hv: 'D', lv: 'yn', clock: 11, hvSec: 2, lvSec: 3, up: 'hv', down: 'lv' },
+  ],
+  loads: [
+    { name: 'Home 1', kind: 'home', k: 0, x: 975, on: true, P: 3, pf: 0.95, max: 8 },
+    { name: 'Home 2', kind: 'home', k: 1, x: 1025, on: true, P: 3, pf: 0.95, max: 8 },
+    { name: 'Home 3', kind: 'home', k: 2, x: 1075, on: true, P: 3, pf: 0.95, max: 8 },
+    { name: 'Motor (delta)', kind: 'motor', x: 1160, on: true, P: 7.5, pf: 0.85, max: 15 },
+    { name: 'Load a–b', kind: 'll', x: 1245, on: false, P: 2, pf: 1.0, max: 6 },
+  ],
+};
+const DEFAULT_P = S.loads.map(l => l.P);
+let M = null;
+let theta = 0, playing = true, last = performance.now(), speed = 1;
+const RATE = 2 * Math.PI * 0.25;   // 0.25 cycles per second on screen at speed 1
+let mode = 'v', pending = null, hover = null, hits = [];
+let usePU = true, rotating = true, dirty = true;
+const probes = [];
+let colors = {};
+
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['bg', 'panel', 'fg', 'muted', 'grid', 'a', 'b', 'c', 'n', 'earth', 'warn', 'stator', 'rotor', 'rotorS', 'hl', 'p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'])
+    colors[k] = cs.getPropertyValue('--' + k).trim();
+  colors.ph = [colors.a, colors.b, colors.c];
+}
+function resolve() { M = solveSystem(S); dirty = true; }
+
+// =====================================================================
+// Formatting
+// =====================================================================
+function fmtSI(v, unit) {
+  const a = Math.abs(v);
+  if (a < 1e-6) return '0 ' + unit;
+  if (a >= 1e3) return (v / 1e3).toFixed(a >= 1e5 ? 1 : 2) + ' k' + unit;
+  if (a >= 1) return v.toFixed(a >= 100 ? 1 : 2) + ' ' + unit;
+  return (v * 1e3).toFixed(a >= 0.1 ? 1 : 2) + ' m' + unit;
+}
+const fmtLevel = v => v >= 1000 ? (+(v / 1000).toFixed(2)) + ' kV' : v + ' V';
+const fmtAng = d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '°';
+const angOf = z => cabs(z) < 1e-9 ? null : carg(z) / DEG;
+function secName(sec) {
+  if (sec === 0) return fmtLevel(S.levels[0]) + ' generator bus';
+  if (sec === 3) return 'LV feeder';
+  return fmtLevel(S.levels[sec]) + ' line';
+}
+function lvLabel() { return S.levels[3] === 400 ? '230/400 V' : '120/208 V'; }
+const Vbase = sec => SQ2 * S.levels[sec] / SQ3;          // peak, line to neutral
+const Ibase = sec => SQ2 * SBASE / (SQ3 * S.levels[sec]); // peak
+function nodeLabel(n) {
+  if (n.t === 'ph') return secName(n.sec) + ', phase ' + PH[n.k];
+  if (n.t === 'n') return 'LV neutral';
+  if (n.t === 'star') return S.txs[n.tx].name + ' ' + n.side.toUpperCase() + ' star point';
+  return 'Generator star point';
+}
+function branchLabel(b) {
+  if (b.t === 'line') return secName(b.sec) + ', phase ' + PH[b.k] + (b.sec === 3 ? segLabel(b.seg) : '');
+  if (b.t === 'nline') return 'LV neutral wire' + segLabel(b.seg) + ' (towards transformer)';
+  if (b.t === 'load') return S.loads[b.li].name + (b.k === 'n' ? ' neutral lead' : ' lead, phase ' + PH[b.k]);
+  if (b.t === 'earth') return S.txs[b.tx].name + ' ' + b.side.toUpperCase() + ' star point to earth';
+  return 'Generator star point to earth';
+}
+function segLabel(seg) {
+  if (seg === 0) return ' (at transformer)';
+  return ' (after ' + S.loads[seg - 1].name.replace(' (delta)', '') + ')';
+}
+
+// =====================================================================
+// Probes
+// =====================================================================
+function probeKey(p) { return p.type + JSON.stringify(p.a) + (p.b ? JSON.stringify(p.b) : ''); }
+function probeColorIndex() {
+  const used = new Set(probes.map(p => p.ci));
+  for (let i = 0; i < 8; i++) if (!used.has(i)) return i;
+  return probes.length % 8;
+}
+function toggleProbe(p) {
+  const key = probeKey(p);
+  const idx = probes.findIndex(q => probeKey(q) === key);
+  if (idx >= 0) probes.splice(idx, 1);
+  else { p.ci = probeColorIndex(); p.id = Math.max(0, ...probes.map(q => q.id)) + 1; probes.push(p); }
+  dirty = true;
+}
+function probeValue(p) {
+  if (p.type === 'V') return { X: nodeVoltage(M, p.a), base: Vbase(nodeSec(M, p.a)), unit: 'V' };
+  if (p.type === 'VV') return { X: csub(nodeVoltage(M, p.a), nodeVoltage(M, p.b)), base: Vbase(nodeSec(M, p.a)), unit: 'V' };
+  return { X: branchCurrent(M, p.a), base: Ibase(branchSec(M, p.a)), unit: 'A' };
+}
+function probeLabel(p) {
+  if (p.type === 'V') return 'V: ' + nodeLabel(p.a) + ' to earth';
+  if (p.type === 'VV') return 'V: ' + nodeLabel(p.a) + ' minus ' + nodeLabel(p.b);
+  return 'I: ' + branchLabel(p.a);
+}
+const probeColor = p => colors['p' + p.ci];
+
+// =====================================================================
+// Diagram geometry (logical units; the canvas scales to fit)
+// =====================================================================
+const DW = 1300, DH = 405;
+const WY = [108, 146, 184], NY = 212, SYM_CY = 146, R = 27, EARTH_Y = 236;
+const GEN = { cx: 80, cy: 150, r: 58 };
+const TXX = [345, 605, 860];
+const LV_END = 1290;
+// Winding symbols. Side 'L' takes wires from the left, 'R' sends them to the right.
+function symbols() {
+  const list = [{ cx: 190, side: 'R', sec: 0, gen: true, conn: 'YN' }];
+  S.txs.forEach((tx, i) => {
+    list.push({ cx: TXX[i] - 36, side: 'L', tx: i, wside: tx.up, conn: tx[tx.up], sec: tx.up === 'hv' ? tx.hvSec : tx.lvSec });
+    list.push({ cx: TXX[i] + 36, side: 'R', tx: i, wside: tx.down, conn: tx[tx.down], sec: tx.down === 'hv' ? tx.hvSec : tx.lvSec });
+  });
+  return list;
+}
+function tip(sym, k) {
+  if (k === 0) return { x: sym.cx, y: SYM_CY - R };
+  const dir = (k === 1) === (sym.side === 'L') ? -1 : 1;
+  return { x: sym.cx + dir * 0.866 * R, y: SYM_CY + R / 2 };
+}
+const wireEnd = sym => sym.side === 'L' ? sym.cx - R - 12 : sym.cx + R + 12;
+function leadPts(sym, k) {
+  const t = tip(sym, k), xe = wireEnd(sym);
+  return sym.side === 'L' ? [[xe, WY[k]], [t.x, WY[k]], [t.x, t.y]] : [[t.x, t.y], [t.x, WY[k]], [xe, WY[k]]];
+}
+function secSpan(sec) {
+  const sy = symbols();
+  if (sec === 0) return [wireEnd(sy[0]), wireEnd(sy[1])];
+  if (sec === 1) return [wireEnd(sy[2]), wireEnd(sy[3])];
+  if (sec === 2) return [wireEnd(sy[4]), wireEnd(sy[5])];
+  return [wireEnd(sy[6]), LV_END];
+}
+// LV wire segment boundaries: transformer, then each load tap.
+function lvBounds() { return [secSpan(3)[0], ...S.loads.map(l => l.x), LV_END]; }
+
+// =====================================================================
+// Drawing helpers
+// =====================================================================
+function setup(cv, h) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = '12px system-ui, sans-serif';
+  return { ctx, w, h };
+}
+function line(ctx, pts, col, lw = 2, dash) {
+  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
+  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.setLineDash([]);
+}
+function dot(ctx, x, y, col, r = 3) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+function text(ctx, s, x, y, opt = {}) {
+  ctx.font = (opt.bold ? '600 ' : '') + (opt.size || 12) + 'px system-ui, sans-serif';
+  ctx.fillStyle = opt.col || colors.fg; ctx.textAlign = opt.align || 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(s, x, y);
+}
+function wrap(ctx, s, x, y, maxW, opt = {}) {
+  const size = opt.size || 11.5, lh = size * 1.3;
+  ctx.font = size + 'px system-ui, sans-serif';
+  let lineStr = '', yy = y;
+  for (const word of s.split(' ')) {
+    const test = lineStr ? lineStr + ' ' + word : word;
+    if (ctx.measureText(test).width > maxW && lineStr) { text(ctx, lineStr, x, yy, { ...opt, size }); lineStr = word; yy += lh; }
+    else lineStr = test;
+  }
+  if (lineStr) text(ctx, lineStr, x, yy, { ...opt, size });
+  return yy + lh;
+}
+function earthSymbol(ctx, x, y, col) {
+  ctx.strokeStyle = col; ctx.lineWidth = 2;
+  [[9, 0], [6, 4], [3, 8]].forEach(([hw, dy]) => { ctx.beginPath(); ctx.moveTo(x - hw, y + dy); ctx.lineTo(x + hw, y + dy); ctx.stroke(); });
+}
+function addHit(pts, v, i, extra = {}) {
+  for (let j = 0; j < pts.length - 1; j++) hits.push({ x0: pts[j][0], y0: pts[j][1], x1: pts[j + 1][0], y1: pts[j + 1][1], v, i, pts, ...extra });
+}
+function addPointHit(x, y, v, i, r = 8) { hits.push({ x0: x, y0: y, x1: x, y1: y, v, i, r, pts: [[x, y], [x, y]] }); }
+
+// =====================================================================
+// Diagram
+// =====================================================================
+function drawDiagram() {
+  const cv = $('diag'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, sc = w / DW, h = DH * sc;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+  ctx.clearRect(0, 0, DW, DH);
+  hits = [];
+  drawLabels(ctx);
+  drawGenerator(ctx);
+  symbols().forEach(sym => drawSymbol(ctx, sym));
+  S.txs.forEach((tx, i) => drawCore(ctx, i));
+  for (let sec = 0; sec < 4; sec++) drawSectionWires(ctx, sec);
+  drawLoads(ctx);
+  drawCaptions(ctx);
+  drawHover(ctx);
+  drawMarkers(ctx);
+}
+
+function drawLabels(ctx) {
+  text(ctx, 'Generator', 135, 24, { bold: true, size: 13 });
+  const secTitles = [fmtLevel(S.levels[0]), fmtLevel(S.levels[1]) + ' line', fmtLevel(S.levels[2]) + ' line', 'LV feeder ' + lvLabel()];
+  const secSubs = ['3 wires', '3 wires, no neutral', '3 wires, no neutral', S.txs[2].lv === 'd' ? '3 wires (no star point)' : '3 phases + neutral'];
+  for (let sec = 0; sec < 4; sec++) {
+    const [x0, x1] = secSpan(sec), xm = sec === 3 ? (x0 + x1) / 2 : (x0 + x1) / 2;
+    text(ctx, secTitles[sec], xm, 24, { bold: true, size: 13 });
+    if (sec > 0) text(ctx, secSubs[sec], xm, 42, { col: colors.muted, size: 11 });
+  }
+  S.txs.forEach((tx, i) => {
+    text(ctx, tx.name, TXX[i], 24, { bold: true, size: 13 });
+    text(ctx, vectorGroup(tx), TXX[i], 44, { bold: true, size: 16 });
+    const sh = M.shift[i];
+    text(ctx, Math.abs(sh) < 0.05 ? 'LV in phase with HV' : 'LV ' + (sh > 0 ? 'leads' : 'lags') + ' HV ' + Math.abs(sh).toFixed(0) + '°', TXX[i], 62, { col: colors.muted, size: 11 });
+  });
+  for (const sym of symbols()) if (!sym.gen) {
+    const tx = S.txs[sym.tx];
+    const lvl = fmtLevel(sym.wside === 'hv' ? S.levels[tx.hvSec] : S.levels[tx.lvSec]);
+    text(ctx, sym.wside.toUpperCase() + ' ' + lvl, sym.cx, 90, { col: colors.muted, size: 10.5 });
+  }
+}
+
+function drawGenerator(ctx) {
+  const { cx: X, cy: Y, r } = GEN;
+  // Stator ring
+  ctx.fillStyle = colors.stator; ctx.beginPath(); ctx.arc(X, Y, r, 0, 2 * Math.PI); ctx.arc(X, Y, r * 0.7, 0, 2 * Math.PI, true); ctx.fill();
+  ctx.strokeStyle = colors.muted; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(X, Y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.beginPath(); ctx.arc(X, Y, r * 0.7, 0, 2 * Math.PI); ctx.stroke();
+  // Coil sides in stator slots. A coil's voltage peaks when a pole sweeps past it.
+  // Rotor turns anticlockwise, so b (at 210°) is reached 120° after a (at 90°).
+  const slots = [[0, 90, 1], [1, 210, 1], [2, 330, 1], [0, 270, -1], [1, 30, -1], [2, 150, -1]];
+  const rs = r * 0.85;
+  for (const [k, ang, sgn] of slots) {
+    const x = X + rs * Math.cos(ang * DEG), y = Y - rs * Math.sin(ang * DEG);
+    const e = Math.cos(theta - k * 120 * DEG);
+    ctx.globalAlpha = 0.25 + 0.75 * Math.abs(e);
+    dot(ctx, x, y, colors.ph[k], 7);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = colors.ph[k]; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 7, 0, 2 * Math.PI); ctx.stroke();
+    text(ctx, PH[k] + (sgn < 0 ? '′' : ''), x, y + 4, { bold: true, size: 10, col: Math.abs(e) > 0.5 ? '#fff' : colors.fg });
+  }
+  // Rotor: a two-pole magnet. Rotor angle = 90° + ωt (N under coil a when e_a peaks).
+  ctx.save(); ctx.translate(X, Y); ctx.rotate(-(90 * DEG + theta));
+  const L = r * 0.62, Wd = 13;
+  ctx.fillStyle = colors.rotor; ctx.fillRect(0, -Wd, L, 2 * Wd);
+  ctx.fillStyle = colors.rotorS; ctx.fillRect(-L, -Wd, L, 2 * Wd);
+  ctx.strokeStyle = colors.muted; ctx.strokeRect(-L, -Wd, 2 * L, 2 * Wd);
+  ctx.fillStyle = colors.panel; ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('N', L * 0.62, 0); ctx.fillStyle = colors.fg; ctx.fillText('S', -L * 0.62, 0);
+  ctx.restore(); ctx.textBaseline = 'alphabetic';
+  dot(ctx, X, Y, colors.muted, 2.5);
+  text(ctx, 'rotor angle = ωt', X, Y + r + 16, { col: colors.muted, size: 10.5 });
+}
+
+function drawSymbol(ctx, sym) {
+  const tx = sym.gen ? null : S.txs[sym.tx];
+  const lay = sym.gen ? layout('YN') : M.T[sym.tx].lay[sym.wside];
+  const s = sym.gen ? 1 : M.T[sym.tx].w.s;
+  const reversed = !sym.gen && sym.wside === 'lv' && s < 0;
+  const ctr = { x: sym.cx, y: SYM_CY };
+  const P = q => q === 'N' ? ctr : tip(sym, q);
+  // Earth / neutral lead from the star point, with a gap where the phase-c lead crosses.
+  if (isStar(sym.conn)) {
+    const isDistLV = !sym.gen && sym.tx === 2 && sym.wside === 'lv';
+    const starNode = sym.gen ? { t: 'gstar' } : { t: 'star', tx: sym.tx, side: sym.wside };
+    const earthBr = sym.gen ? { t: 'gearth' } : { t: 'earth', tx: sym.tx, side: sym.wside };
+    if (isDistLV) {
+      line(ctx, [[ctr.x, ctr.y], [ctr.x, WY[2] - 4]], colors.n, 2);
+      line(ctx, [[ctr.x, WY[2] + 4], [ctr.x, NY]], colors.n, 2);
+      addHit([[ctr.x, ctr.y + 4], [ctr.x, NY]], { t: 'n' }, { t: 'nline', seg: 0 });
+      dot(ctx, ctr.x, NY, colors.n, 3);
+      if (isEarthed(sym.conn)) {
+        line(ctx, [[ctr.x, NY], [ctr.x, EARTH_Y]], colors.earth, 2); earthSymbol(ctx, ctr.x, EARTH_Y, colors.earth);
+        addHit([[ctr.x, NY + 3], [ctr.x, EARTH_Y]], starNode, earthBr);
+      }
+    } else if (isEarthed(sym.conn)) {
+      line(ctx, [[ctr.x, ctr.y], [ctr.x, WY[2] - 4]], colors.earth, 2);
+      line(ctx, [[ctr.x, WY[2] + 4], [ctr.x, EARTH_Y]], colors.earth, 2);
+      earthSymbol(ctx, ctr.x, EARTH_Y, colors.earth);
+      addHit([[ctr.x, ctr.y + 6], [ctr.x, EARTH_Y]], starNode, earthBr);
+    }
+    addPointHit(ctr.x, ctr.y, starNode, null);
+  }
+  // Windings: colour = core limb.
+  lay.forEach((w, k) => {
+    const p = P(w.p), q = P(w.q);
+    line(ctx, [[q.x, q.y], [p.x, p.y]], colors.ph[k], 3);
+    // polarity dot near the p end (or the q end if the LV winding is reversed)
+    const f = reversed ? 0.22 : 0.78;
+    const dx = q.x + (p.x - q.x) * f, dy = q.y + (p.y - q.y) * f;
+    const nx = -(p.y - q.y), ny = p.x - q.x, nl = Math.hypot(nx, ny) || 1;
+    dot(ctx, dx + nx / nl * 4.5, dy + ny / nl * 4.5, colors.fg, 1.8);
+  });
+  if (isStar(sym.conn)) {
+    dot(ctx, ctr.x, ctr.y, isEarthed(sym.conn) ? colors.fg : colors.panel, 3.5);
+    ctx.strokeStyle = colors.fg; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ctr.x, ctr.y, 3.5, 0, 2 * Math.PI); ctx.stroke();
+    text(ctx, 'N', ctr.x + (sym.side === 'L' ? -9 : 9), ctr.y + 4, { size: 10, col: colors.muted });
+  }
+  for (let k = 0; k < 3; k++) { const t = tip(sym, k); dot(ctx, t.x, t.y, colors.fg, 2); }
+}
+
+function drawCore(ctx, i) {
+  const x = TXX[i];
+  ctx.strokeStyle = colors.muted; ctx.lineWidth = 2;
+  for (const dx of [-3, 3]) { ctx.beginPath(); ctx.moveTo(x + dx, 100); ctx.lineTo(x + dx, 192); ctx.stroke(); }
+}
+
+function drawSectionWires(ctx, sec) {
+  const sy = symbols();
+  const leftSym = [sy[0], sy[2], sy[4], sy[6]][sec];
+  const rightSym = [sy[1], sy[3], sy[5], null][sec];
+  for (let k = 0; k < 3; k++) {
+    const node = { t: 'ph', sec, k };
+    const brAt = seg => ({ t: 'line', sec, k, ...(sec === 3 ? { seg } : {}) });
+    const L = leadPts(leftSym, k);
+    line(ctx, L, colors.ph[k], 2); addHit(L, node, brAt(0));
+    if (rightSym) { const Rp = leadPts(rightSym, k); line(ctx, Rp, colors.ph[k], 2); addHit(Rp, node, brAt(0)); }
+    if (sec < 3) {
+      const [x0, x1] = secSpan(sec);
+      line(ctx, [[x0, WY[k]], [x1, WY[k]]], colors.ph[k], 2.5); addHit([[x0, WY[k]], [x1, WY[k]]], node, brAt(0));
+    } else {
+      const b = lvBounds();
+      for (let j = 0; j < b.length - 1; j++) {
+        const seg = [[b[j], WY[k]], [b[j + 1], WY[k]]];
+        line(ctx, seg, colors.ph[k], 2.5); addHit(seg, node, brAt(j));
+      }
+    }
+  }
+  if (sec === 3) {
+    const b = lvBounds(), hasStar = isStar(S.txs[2].lv);
+    for (let j = 0; j < b.length - 1; j++) {
+      const xa = j === 0 ? TXX[2] + 36 : b[j];
+      if (!hasStar && j === 0) continue;
+      const seg = [[xa, NY], [b[j + 1], NY]];
+      line(ctx, seg, colors.n, 2, [7, 3]); addHit(seg, { t: 'n' }, { t: 'nline', seg: j });
+    }
+    if (!hasStar) {
+      const seg = [[S.loads[0].x - 20, NY], [S.loads[0].x, NY]];
+      line(ctx, seg, colors.n, 2, [7, 3]);
+      text(ctx, 'no star point: neutral floats', S.loads[0].x - 24, NY + 4, { align: 'right', size: 10.5, col: colors.warn });
+    }
+    text(ctx, 'neutral', LV_END, NY - 5, { align: 'right', size: 10.5, col: colors.muted });
+  }
+}
+
+function drawLoads(ctx) {
+  const top = 266;
+  S.loads.forEach((ld, li) => {
+    ctx.globalAlpha = ld.on && ld.P > 0 ? 1 : 0.3;
+    const dash = ld.on && ld.P > 0 ? null : [3, 3];
+    if (ld.kind === 'home') {
+      const xp = ld.x - 7, xn = ld.x + 7;
+      const pPts = [[xp, WY[ld.k]], [xp, top]], nPts = [[xn, NY], [xn, top]];
+      line(ctx, pPts, colors.ph[ld.k], 1.8, dash); addHit(pPts, { t: 'ph', sec: 3, k: ld.k }, { t: 'load', li, k: ld.k });
+      line(ctx, nPts, colors.n, 1.8, dash); addHit(nPts, { t: 'n' }, { t: 'load', li, k: 'n' });
+      dot(ctx, xp, WY[ld.k], colors.ph[ld.k]); dot(ctx, xn, NY, colors.n);
+      // house
+      ctx.fillStyle = colors.panel; ctx.strokeStyle = colors.fg; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(ld.x - 17, top + 2); ctx.lineTo(ld.x, top - 12); ctx.lineTo(ld.x + 17, top + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillRect(ld.x - 12, top + 2, 24, 20); ctx.strokeRect(ld.x - 12, top + 2, 24, 20);
+      text(ctx, PH[ld.k] + '–N', ld.x, top + 16, { size: 10, bold: true, col: colors.ph[ld.k] });
+      text(ctx, ld.name, ld.x, top + 38, { size: 11 });
+    } else if (ld.kind === 'motor') {
+      const cy = top + 12, r = 20, xs = [ld.x - 12, ld.x, ld.x + 12];
+      xs.forEach((x, k) => {
+        const pts = [[x, WY[k]], [x, cy - Math.sqrt(r * r - (x - ld.x) ** 2)]];
+        line(ctx, pts, colors.ph[k], 1.8, dash); addHit(pts, { t: 'ph', sec: 3, k }, { t: 'load', li, k });
+        dot(ctx, x, WY[k], colors.ph[k]);
+      });
+      ctx.fillStyle = colors.panel; ctx.strokeStyle = colors.fg; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ld.x, cy, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ld.x, cy - 9); ctx.lineTo(ld.x + 8, cy + 6); ctx.lineTo(ld.x - 8, cy + 6); ctx.closePath(); ctx.stroke();
+      text(ctx, 'M', ld.x, cy + 4, { size: 9, bold: true });
+      text(ctx, 'Motor (delta)', ld.x, top + 46, { size: 11 });
+    } else {
+      const xs = [ld.x - 7, ld.x + 7];
+      [0, 1].forEach(k => {
+        const pts = [[xs[k], WY[k]], [xs[k], top - 4]];
+        line(ctx, pts, colors.ph[k], 1.8, dash); addHit(pts, { t: 'ph', sec: 3, k }, { t: 'load', li, k });
+        dot(ctx, xs[k], WY[k], colors.ph[k]);
+      });
+      ctx.fillStyle = colors.panel; ctx.strokeStyle = colors.fg; ctx.lineWidth = 1.5;
+      ctx.fillRect(ld.x - 13, top - 4, 26, 30); ctx.strokeRect(ld.x - 13, top - 4, 26, 30);
+      text(ctx, 'a–b', ld.x, top + 15, { size: 10, bold: true });
+      text(ctx, 'Load a–b', ld.x, top + 46, { size: 11 });
+    }
+    ctx.globalAlpha = 1;
+  });
+}
+
+function txCaption(i) {
+  const tx = S.txs[i], hasD = tx.hv === 'D' || tx.lv === 'd';
+  if (hasD) return 'A delta winding has line-to-line voltage across each side. That is where the 30° steps come from.';
+  return 'Star to star: each winding sees line-to-neutral voltage. The shift is 0° or 180°.';
+}
+function drawCaptions(ctx) {
+  const y0 = 335, col = colors.muted;
+  wrap(ctx, 'A turning magnet makes three voltages, 120° apart. The coils join at a star point. The star point is at 0 V, so earthing it carries no current.', 115, y0, 210, { col });
+  S.txs.forEach((tx, i) => wrap(ctx, txCaption(i), TXX[i], y0, 150, { col }));
+  const [x0, x1] = secSpan(3), xm = (x0 + x1) / 2 + 10;
+  let yy = wrap(ctx, 'Homes connect phase to neutral. The motor and the a–b load connect line to line and use no neutral.', xm, y0, 330, { col });
+  yy = wrap(ctx, 'In the power flow model, this whole feeder becomes one P and Q at the bus.', xm, yy, 330, { col: colors.fg, bold: true });
+  const warn = neutralWarning();
+  if (warn) wrap(ctx, warn.short, xm, yy, 330, { col: colors.warn });
+}
+function neutralWarning() {
+  if (M.nMode === 'none') return { short: 'The LV winding is a delta, so there is no neutral to earth. The homes share a floating star point.', long: 'The distribution LV winding is a delta, so it has no star point. The homes share a floating neutral. If they are unbalanced, that point moves and the home voltages become unequal.' };
+  if (M.nMode === 'blocked') {
+    const where = M.path.at >= 0 ? S.txs[M.path.at].name + ' ' + M.path.side.toUpperCase() + ' (' + S.txs[M.path.at][M.path.side] + ')' : '';
+    return { short: 'Neutral current has no return path (blocked at ' + where + '). The star point shifts instead.', long: 'Zero-sequence current is blocked at the ' + where + ' winding: an unearthed star with no delta behind it. In this ideal model no neutral current can flow, so the star point voltage shifts and the home voltages become unequal when the homes are unbalanced.' };
+  }
+  return null;
+}
+
+function drawHover(ctx) {
+  if (!hover) return;
+  ctx.strokeStyle = colors.hl; ctx.lineWidth = 10; ctx.lineCap = 'round';
+  ctx.beginPath(); hover.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+  ctx.lineCap = 'butt';
+}
+function marker(ctx, x, y, col, label, hollow) {
+  ctx.fillStyle = hollow ? colors.panel : col; ctx.strokeStyle = col; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, 8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  text(ctx, label, x, y + 3.5, { size: 9.5, bold: true, col: hollow ? col : '#fff' });
+}
+function drawMarkers(ctx) {
+  for (const p of probes) p.pos.forEach((q, j) => marker(ctx, q.x, q.y, probeColor(p), p.type === 'VV' ? p.id + (j ? '−' : '+') : String(p.id)));
+  if (pending) marker(ctx, pending.x, pending.y, colors.fg, '+', true);
+}
+
+// =====================================================================
+// Interaction
+// =====================================================================
+function distSeg(px, py, h) {
+  const dx = h.x1 - h.x0, dy = h.y1 - h.y0, L2 = dx * dx + dy * dy;
+  let t = L2 ? ((px - h.x0) * dx + (py - h.y0) * dy) / L2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return { d: Math.hypot(px - (h.x0 + t * dx), py - (h.y0 + t * dy)), x: h.x0 + t * dx, y: h.y0 + t * dy };
+}
+function findHit(x, y, wantI) {
+  let best = null;
+  for (const h of hits) {
+    if (wantI ? !h.i : !h.v) continue;
+    const r = distSeg(x, y, h), tol = h.r || 7;
+    if (r.d <= tol && (!best || r.d < best.d)) best = { ...h, d: r.d, px: r.x, py: r.y };
+  }
+  return best;
+}
+function evtPos(e) { const r = $('diag').getBoundingClientRect(), sc = r.width / DW; return { x: (e.clientX - r.left) / sc, y: (e.clientY - r.top) / sc }; }
+const MODE_HELP = {
+  v: 'Click any wire or star point to probe its voltage to earth. Click it again to remove. Shift-click two points to measure between them.',
+  vv: 'Click a first point (+), then a second point (−). The probe shows V(first) − V(second). Click the same pair again to remove it.',
+  i: 'Click a wire to probe the current in it. On the LV feeder each piece of wire between taps is separate. Click the green earth leads for earth current.',
+};
+function statusText() {
+  if (!hover) return MODE_HELP[mode] + (pending ? ' First point chosen: ' + nodeLabel(pending.node) + '.' : '');
+  if (mode === 'i') return 'Click: current in ' + branchLabel(hover.i) + '.';
+  if (mode === 'vv' || pending) return pending ? 'Click: V(' + nodeLabel(pending.node) + ') − V(' + nodeLabel(hover.v) + ').' : 'Click: first point ' + nodeLabel(hover.v) + '.';
+  return 'Click: voltage of ' + nodeLabel(hover.v) + ' to earth.';
+}
+$('diag').addEventListener('mousemove', e => {
+  const p = evtPos(e); hover = findHit(p.x, p.y, mode === 'i');
+  $('diag').style.cursor = hover ? 'pointer' : 'default';
+  $('status').textContent = statusText();
+});
+$('diag').addEventListener('mouseleave', () => { hover = null; $('status').textContent = statusText(); });
+$('diag').addEventListener('click', e => {
+  const p = evtPos(e), h = findHit(p.x, p.y, mode === 'i');
+  if (!h) return;
+  const pos = { x: h.px, y: h.py };
+  if (mode === 'i') toggleProbe({ type: 'I', a: h.i, pos: [pos] });
+  else if (mode === 'vv' || e.shiftKey || pending) {
+    if (!pending) pending = { node: h.v, ...pos };
+    else if (JSON.stringify(pending.node) === JSON.stringify(h.v)) pending = null;
+    else { toggleProbe({ type: 'VV', a: pending.node, b: h.v, pos: [{ x: pending.x, y: pending.y }, pos] }); pending = null; }
+  } else toggleProbe({ type: 'V', a: h.v, pos: [pos] });
+  $('status').textContent = statusText();
+});
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', e => { mode = e.target.value; pending = null; $('status').textContent = statusText(); }));
+document.querySelectorAll('input[name=rot]').forEach(r => r.addEventListener('change', e => { rotating = e.target.value === '1'; }));
+$('clear').addEventListener('click', () => { probes.length = 0; pending = null; dirty = true; });
+$('pu').addEventListener('change', e => { usePU = e.target.checked; dirty = true; });
+$('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; });
+$('speed').addEventListener('input', e => { speed = +e.target.value; $('speedv').textContent = speed.toFixed(2) + '×'; });
+$('t').addEventListener('input', e => { playing = false; $('play').textContent = 'Play'; theta = +e.target.value * DEG; });
+
+// =====================================================================
+// Waveforms and phasors
+// =====================================================================
+function niceCeil(x) {
+  if (!(x > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p;
+  return p * (m <= 1 ? 1 : m <= 1.5 ? 1.5 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10);
+}
+function traceData() {
+  return probes.map(p => {
+    const v = probeValue(p);
+    const scale = usePU ? 1 / v.base : 1;
+    return { p, col: probeColor(p), isI: v.unit === 'A', peak: cscale(v.X, SQ2 * scale), unit: v.unit };
+  });
+}
+function drawWaves() {
+  const tr = traceData(), vs = tr.filter(t => !t.isI), is = tr.filter(t => t.isI);
+  const groups = [vs, is].filter(g => g.length);
+  const H = 360, { ctx, w } = setup($('wave'), H);
+  if (!groups.length) { text(ctx, 'No probes yet. Click the circuit above.', w / 2, H / 2, { col: colors.muted, size: 13 }); return; }
+  const pl = 62, pr = 10, gap = 26, pb = 22;
+  const hEach = (H - pb - gap * (groups.length - 1) - 6) / groups.length;
+  const xOf = d => pl + d / 720 * (w - pl - pr);
+  const cur = (theta / DEG) % 720;
+  groups.forEach((g, gi) => {
+    const top = 6 + gi * (hEach + gap), isI = g[0].isI;
+    const ymax = niceCeil(Math.max(...g.map(t => cabs(t.peak))) * 1.05 || 1);
+    const yOf = v => top + (ymax - v) / (2 * ymax) * hEach;
+    ctx.lineWidth = 1;
+    for (let d = 0; d <= 720; d += 90) { ctx.strokeStyle = colors.grid; ctx.beginPath(); ctx.moveTo(xOf(d), top); ctx.lineTo(xOf(d), top + hEach); ctx.stroke(); }
+    for (const f of [-1, -0.5, 0, 0.5, 1]) {
+      const v = f * ymax;
+      ctx.strokeStyle = f === 0 ? colors.muted : colors.grid; ctx.beginPath(); ctx.moveTo(pl, yOf(v)); ctx.lineTo(w - pr, yOf(v)); ctx.stroke();
+      text(ctx, usePU ? (+v.toFixed(3)) + ' pu' : fmtSI(v, isI ? 'A' : 'V'), pl - 5, yOf(v) + 4, { align: 'right', size: 11, col: colors.muted });
+    }
+    text(ctx, isI ? 'current' : 'voltage', pl + 4, top + 12, { align: 'left', size: 11, col: colors.muted, bold: true });
+    for (const t of g) {
+      ctx.strokeStyle = t.col; ctx.lineWidth = 2; ctx.setLineDash(isI ? [6, 3] : []); ctx.beginPath();
+      for (let d = 0; d <= 720; d += 3) {
+        const r = d * DEG, val = t.peak.re * Math.cos(r) - t.peak.im * Math.sin(r);
+        d ? ctx.lineTo(xOf(d), yOf(val)) : ctx.moveTo(xOf(d), yOf(val));
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      const r = cur * DEG; dot(ctx, xOf(cur), yOf(t.peak.re * Math.cos(r) - t.peak.im * Math.sin(r)), t.col, 4);
+    }
+    ctx.strokeStyle = colors.fg; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xOf(cur), top); ctx.lineTo(xOf(cur), top + hEach); ctx.stroke();
+  });
+  const ms = 1000 / S.f;
+  for (let d = 0; d <= 720; d += 180) text(ctx, d + '° (' + +(d / 360 * ms).toFixed(1) + ' ms)', xOf(d), H - 6, { size: 10.5, col: colors.muted, align: d === 0 ? 'left' : d === 720 ? 'right' : 'center' });
+}
+function arrow(ctx, x0, y0, x1, y1, col, lw, dash) {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+  if (len < 4) return;
+  const a = Math.atan2(y1 - y0, x1 - x0), hl = Math.min(10, len * 0.4);
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - hl * Math.cos(a - 0.4), y1 - hl * Math.sin(a - 0.4));
+  ctx.lineTo(x1 - hl * Math.cos(a + 0.4), y1 - hl * Math.sin(a + 0.4));
+  ctx.closePath(); ctx.fill();
+}
+function drawPhasors() {
+  const cv = $('phasor'), size = Math.min(cv.clientWidth, 340);
+  const { ctx, w, h } = setup(cv, size);
+  const cxp = w / 2, cyp = h / 2, rad = Math.min(w, h) / 2 - 18;
+  ctx.strokeStyle = colors.grid; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cxp - rad, cyp); ctx.lineTo(cxp + rad, cyp); ctx.moveTo(cxp, cyp - rad); ctx.lineTo(cxp, cyp + rad); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cxp, cyp, rad * 0.85, 0, 2 * Math.PI); ctx.stroke();
+  text(ctx, 'Re', cxp + rad, cyp - 6, { align: 'right', size: 11, col: colors.muted });
+  text(ctx, 'Im', cxp + 6, cyp - rad + 10, { align: 'left', size: 11, col: colors.muted });
+  const tr = traceData();
+  if (!tr.length) return;
+  const rot = rotating ? cpolar(1, theta) : cx(1);
+  const maxV = Math.max(1e-12, ...tr.filter(t => !t.isI).map(t => cabs(t.peak)));
+  const maxI = Math.max(1e-12, ...tr.filter(t => t.isI).map(t => cabs(t.peak)));
+  for (const t of tr) {
+    const z = cmul(t.peak, rot), k = rad * 0.85 / (t.isI ? maxI : maxV);
+    const x1 = cxp + z.re * k, y1 = cyp - z.im * k;
+    arrow(ctx, cxp, cyp, x1, y1, t.col, t.isI ? 2 : 3, t.isI ? [5, 3] : null);
+    if (rotating) { ctx.strokeStyle = t.col; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1, cyp); ctx.stroke(); ctx.setLineDash([]); }
+    if (cabs(z) * k > 6) {
+      const ux = (x1 - cxp), uy = (y1 - cyp), ul = Math.hypot(ux, uy);
+      text(ctx, String(t.p.id), x1 + ux / ul * 11, y1 + uy / ul * 11 + 4, { size: 11, bold: true, col: t.col });
+    } else dot(ctx, cxp, cyp, t.col, 4);
+  }
+  if (tr.some(t => !t.isI)) text(ctx, 'circle = ' + (usePU ? (+maxV.toFixed(3)) + ' pu' : fmtSI(maxV, 'V')) + ' peak', 6, h - 6, { align: 'left', size: 10.5, col: colors.muted });
+}
+
+// =====================================================================
+// Side panels
+// =====================================================================
+function renderProbes() {
+  if (!probes.length) { $('probes').innerHTML = '<div class="note">No probes. Click a wire in the diagram.</div>'; return; }
+  $('probes').innerHTML = probes.map(p => {
+    const v = probeValue(p), rms = cabs(v.X), ang = angOf(v.X);
+    const pu = rms * SQ2 / v.base;
+    return `<div class="probe"><span class="num" style="background:${probeColor(p)}">${p.id}</span>
+      <div><div class="lbl">${probeLabel(p)}</div>
+      <div class="val">${fmtSI(rms, v.unit)} RMS · ${fmtSI(rms * SQ2, v.unit)} peak · ${ang === null ? '∠ n/a' : '∠' + fmtAng(ang)} · ${pu.toFixed(3)} pu</div></div>
+      <button data-rm="${p.id}" title="Remove probe">×</button></div>`;
+  }).join('');
+  $('probes').querySelectorAll('button[data-rm]').forEach(b => b.addEventListener('click', () => {
+    const i = probes.findIndex(p => p.id === +b.dataset.rm); if (i >= 0) probes.splice(i, 1); dirty = true;
+  }));
+}
+
+function renderPresets() {
+  const items = [['iec', PRESETS.iec.label], ['na', PRESETS.na.label], ['custom', 'Custom']];
+  $('presets').innerHTML = items.map(([k, l]) => `<button data-p="${k}" class="${S.preset === k ? 'on' : ''}">${l}</button>`).join(' ');
+  $('presets').querySelectorAll('button').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.p)));
+  $('freq').value = String(S.f); $('lvsys').value = String(S.levels[3]);
+}
+function applyPreset(k) {
+  if (k !== 'custom') {
+    const P = PRESETS[k];
+    S.f = P.f; S.levels = P.levels.slice();
+    P.groups.forEach(([hv, lv, clock], i) => Object.assign(S.txs[i], { hv, lv, clock }));
+  }
+  S.preset = k; afterConfigChange();
+}
+function afterConfigChange() {
+  // Probes may point at star points that no longer exist.
+  for (let i = probes.length - 1; i >= 0; i--) {
+    const p = probes[i], ns = [p.a, p.b].filter(Boolean);
+    const bad = ns.some(n => (n.t === 'star' || n.t === 'earth') && !isStar(S.txs[n.tx][n.side]))
+      || ns.some(n => n.t === 'earth' && !isEarthed(S.txs[n.tx][n.side]));
+    if (bad) probes.splice(i, 1);
+  }
+  resolve(); renderPresets(); renderTxControls(); renderLoads();
+}
+$('freq').addEventListener('change', e => { S.f = +e.target.value; S.preset = 'custom'; afterConfigChange(); });
+$('lvsys').addEventListener('change', e => { S.levels[3] = +e.target.value; S.preset = 'custom'; afterConfigChange(); });
+
+function renderTxControls() {
+  $('txctl').innerHTML = S.txs.map((tx, i) => {
+    const opt = (vals, cur) => vals.map(v => `<option ${v === cur ? 'selected' : ''}>${v}</option>`).join('');
+    const sh = M.shift[i];
+    const desc = Math.abs(sh) < 0.05 ? 'LV in phase with HV' : 'LV ' + (sh > 0 ? 'leads' : 'lags') + ' HV by ' + Math.abs(sh).toFixed(1) + '°';
+    return `<div class="tx"><b>${tx.name}</b> <span class="res">(${fmtLevel(S.levels[tx.hvSec])} / ${fmtLevel(S.levels[tx.lvSec])})</span>
+      <div class="sel">HV <select data-i="${i}" data-f="hv">${opt(['Y', 'YN', 'D'], tx.hv)}</select>
+      LV <select data-i="${i}" data-f="lv">${opt(['y', 'yn', 'd'], tx.lv)}</select>
+      clock <select data-i="${i}" data-f="clock">${opt(validClocks(tx.hv, tx.lv), tx.clock)}</select>
+      <b>${vectorGroup(tx)}</b></div>
+      <div class="res">Computed from the windings: ${desc}.</div></div>`;
+  }).join('');
+  $('txctl').querySelectorAll('select').forEach(s => s.addEventListener('change', () => {
+    const tx = S.txs[+s.dataset.i], f = s.dataset.f;
+    tx[f] = f === 'clock' ? +s.value : s.value;
+    const ok = validClocks(tx.hv, tx.lv);
+    if (!ok.includes(tx.clock)) tx.clock = ok.includes(11) ? 11 : 0;
+    S.preset = 'custom'; afterConfigChange();
+  }));
+}
+
+function renderLoads() {
+  $('loadctl').innerHTML = S.loads.map((ld, i) => `<div class="load">
+      <label class="slider"><input type="checkbox" data-on="${i}" ${ld.on ? 'checked' : ''}> ${ld.name}</label>
+      <input type="range" data-p="${i}" min="0" max="${ld.max}" step="0.5" value="${ld.P}">
+      <span class="r" id="lr${i}"></span></div>`).join('');
+  $('loadctl').querySelectorAll('[data-on]').forEach(c => c.addEventListener('change', () => { S.loads[+c.dataset.on].on = c.checked; resolve(); }));
+  $('loadctl').querySelectorAll('[data-p]').forEach(r => r.addEventListener('input', () => { S.loads[+r.dataset.p].P = +r.value; resolve(); }));
+}
+function updateLoadReadouts() {
+  S.loads.forEach((ld, i) => { const el = $('lr' + i); if (el) el.textContent = ld.P.toFixed(1) + ' kW'; });
+}
+$('balance').addEventListener('click', () => { S.loads.forEach((l, i) => { l.on = l.kind !== 'll'; l.P = DEFAULT_P[i]; }); renderLoads(); resolve(); });
+$('h1off').addEventListener('click', () => { S.loads[0].on = false; renderLoads(); resolve(); });
+
+function probeInModel(p) {
+  if (p.type === 'V') {
+    const n = p.a;
+    if (n.t === 'ph') return n.k === 0 ? 'In the model: this is the bus voltage V (phase a, line to neutral).' : 'Not in the model. It is phase a shifted by ' + (n.k === 1 ? '−120°' : '+120°') + ', true only when balanced.';
+    return 'Not in the model. It assumes star points and neutral sit at 0 V.';
+  }
+  if (p.type === 'VV') return 'Not in the model. When balanced, V_LL = √3 × V_a, 30° ahead, so it adds nothing new.';
+  const b = p.a;
+  if (b.t === 'line' && (b.sec < 3 || b.seg === 0)) return b.k === 0 ? 'In the model: the branch current (phase a).' : 'Not in the model. It is phase a current shifted by ±120° when balanced.';
+  if (b.t === 'line' || b.t === 'load') return 'Not in the model. It sees only the total load at the bus.';
+  return 'Not in the model. Balanced means no neutral or earth current.';
+}
+function renderModel() {
+  const sec = [0, 1, 2, 3], L = S.levels;
+  const Va = sec.map(s => nodeVoltage(M, { t: 'ph', sec: s, k: 0 }));
+  const bus = s => `<span class="bus">${fmtLevel(L[s])}<br><b>${(cabs(Va[s]) / (L[s] / SQ3)).toFixed(2)}∠${fmtAng(carg(Va[s]) / DEG)}</b></span>`;
+  const br = i => {
+    const tx = S.txs[i], a = tx.up === 'hv' ? L[tx.hvSec] : L[tx.lvSec], b = tx.up === 'hv' ? L[tx.lvSec] : L[tx.hvSec];
+    const sh = carg(cdiv(M.V[tx.up === 'hv' ? tx.lvSec : tx.hvSec][0], M.V[tx.up === 'hv' ? tx.hvSec : tx.lvSec][0])) / DEG;
+    return `<span class="br">—${fmtLevel(a).replace(' ', '')}:${fmtLevel(b).replace(' ', '')}—<br>${fmtAng(sh)}</span>`;
+  };
+  const kW = z => (z.re / 1000).toFixed(2) + ' kW', kvar = z => (z.im / 1000).toFixed(2) + ' kvar';
+  const Sl = M.Sload, Sg = M.Sgen;
+  const pph = M.Sph.map(z => z.re / 1000);
+  const balanced = Math.max(...pph) - Math.min(...pph) < 0.01 && cabs(M.In) < 1e-6 && M.nMode === 'closed';
+  const warn = neutralWarning();
+  $('model').innerHTML = `
+    <div class="note" style="margin-top:0">The one-line model keeps only phase a, measured line to neutral. Each transformer becomes a ratio and a phase shift. Values in pu, angle from generator phase a.</div>
+    <div class="sld">${bus(0)}${br(0)}${bus(1)}${br(1)}${bus(2)}${br(2)}${bus(3)}<span class="br">→</span>
+      <span class="ld">P + jQ<br><b>${(Sl.re / 1000).toFixed(1)} + j${(Sl.im / 1000).toFixed(1)} kVA</b></span></div>
+    <table>
+      <tr><th>LV phase</th><th>a</th><th>b</th><th>c</th></tr>
+      <tr><td>P per phase</td>${pph.map(p => `<td>${p.toFixed(2)} kW</td>`).join('')}</tr>
+      <tr><td>Neutral current</td><td colspan="3">${fmtSI(cabs(M.In), 'A')} RMS</td></tr>
+    </table>
+    <div class="note">${balanced
+      ? 'Balanced: each phase takes one third. The one-phase model is exact here.'
+      : '<span class="warn">Unbalanced: the model spreads the total P and Q evenly over the phases. It cannot show the neutral current or the unequal phases.</span>'}</div>
+    ${warn ? `<div class="note warn">${warn.long}</div>` : ''}
+    <div class="note">Power check (ideal transformers): generator gives ${kW(Sg)}, ${kvar(Sg)}. Loads take ${kW(Sl)}, ${kvar(Sl)}.</div>
+    ${M.circ.some(z => cabs(z) > 1e-9) ? `<div class="note">Zero-sequence current circulates inside the delta of ${S.txs.filter((t, i) => cabs(M.circ[i]) > 1e-9).map(t => t.name).join(', ')}. That is how a delta winding absorbs the neutral current.</div>` : ''}
+    ${probes.length ? '<div class="note" style="color:var(--fg);font-weight:600">Your probes and the model</div><ul class="pm">' + probes.map(p => `<li><b style="color:${probeColor(p)}">${p.id}</b> ${probeInModel(p)}</li>`).join('') + '</ul>' : ''}`;
+}
+
+function renderWaveNote() {
+  $('wavenote').textContent = usePU
+    ? 'Per unit: every voltage is divided by the line-to-neutral peak of its own level, so a healthy phase voltage swings between −1 and +1 at every level.'
+    : 'Actual values. A 132 kV trace and a 230 V trace on one axis: the LV one looks flat. Tick "Per unit" to compare levels.';
+}
+
+// =====================================================================
+// Main loop
+// =====================================================================
+function frame(now) {
+  if (playing) theta = (theta + speed * RATE * (now - last) / 1000) % (4 * Math.PI);
+  last = now;
+  const deg = Math.round(theta / DEG) % 720;
+  $('t').value = deg; $('tv').textContent = deg + '°';
+  if (dirty) { renderProbes(); renderModel(); renderWaveNote(); updateLoadReadouts(); dirty = false; }
+  drawDiagram(); drawWaves(); drawPhasors();
+  requestAnimationFrame(frame);
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+
+readColors();
+resolve();
+renderPresets(); renderTxControls(); renderLoads();
+$('speedv').textContent = '1.00×';
+$('status').textContent = MODE_HELP.v;
+// Start with three phase-a voltage probes, one per level, so the shifts show at once.
+function initialProbes() {
+  const sy = symbols();
+  [[0, 250], [2, 735], [3, 950]].forEach(([sec, x]) => toggleProbe({ type: 'V', a: { t: 'ph', sec, k: 0 }, pos: [{ x, y: WY[0] }] }));
+}
+initialProbes();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
