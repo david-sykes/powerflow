@@ -1,6 +1,6 @@
 """Draw a simple real three-phase system above its one-phase model, with each quantity marked.
 
-Used in notes/03_network_modelling.md section 1.
+Used in notes/03_balanced_three_phase.md section 4.
 Run: uv run python notes/diagrams/real_to_model.py
 """
 

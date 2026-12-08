@@ -8,7 +8,7 @@ $$\boxed{P_i = |V_i| \sum_k |V_k| \left( G_{ik}\cos\theta_{ik} + B_{ik}\sin\thet
 
 $$\boxed{Q_i = |V_i| \sum_k |V_k| \left( G_{ik}\sin\theta_{ik} - B_{ik}\cos\theta_{ik} \right)}$$
 
-This note simplifies them into a linear model. The name "DC" is historical: the model is still AC, but its maths looks like a DC circuit. The equipment models and per-unit are in [03_network_modelling.md](03_network_modelling.md).
+This note simplifies them into a linear model. The name "DC" is historical: the model is still AC, but its maths looks like a DC circuit. The equipment models and per-unit are in notes [03](03_balanced_three_phase.md), [04](04_per_unit.md), [06](06_lines_and_shunts.md) and [07](07_transformers.md).
 
 ## What this solver takes from the network model
 

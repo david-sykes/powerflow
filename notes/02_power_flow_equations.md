@@ -1,6 +1,6 @@
 # Power flow equations
 
-This note models one phase of a balanced three-phase network. Three-phase modelling, per-unit, shunts, transformers and field conventions are in [03_network_modelling.md](03_network_modelling.md).
+This note models one phase of a balanced three-phase network. Three-phase modelling and field conventions are in [03_balanced_three_phase.md](03_balanced_three_phase.md), per-unit is in [04_per_unit.md](04_per_unit.md), and lines, shunts and transformers are in [06_lines_and_shunts.md](06_lines_and_shunts.md) and [07_transformers.md](07_transformers.md).
 
 ## 1. Voltage and current in an RLC circuit
 
@@ -378,7 +378,7 @@ $$\boxed{I_i = \sum_k y_{ik}(V_i - V_k)}$$
 
 The sum runs over the neighbours of bus $i$ only. One equation per bus.
 
-Shunts (branches to ground, where $V = 0$) add one more term. See [03_network_modelling.md](03_network_modelling.md).
+Shunts (branches to ground, where $V = 0$) add one more term. See [06_lines_and_shunts.md](06_lines_and_shunts.md).
 
 ## 9. Building the Ybus matrix
 
@@ -423,9 +423,9 @@ Don't confuse $y_{ik}$ (the admittance of one branch) with $Y_{ik}$ (an entry in
 
 - **Symmetric:** $Y_{ik} = Y_{ki}$, because a branch connects both ways.
 - **Mostly zeros (sparse):** each bus only connects to a few others.
-- **Each row sums to zero** (without shunts). If all voltages are equal, no current flows. So $\mathbf{Y}_{bus}$ is singular: we can't solve $\mathbf{I} = \mathbf{Y}_{bus}\mathbf{V}$ for $\mathbf{V}$ without fixing one voltage as a reference. This is the reason for the slack bus (see [04_ac_power_flow.md](04_ac_power_flow.md)).
+- **Each row sums to zero** (without shunts). If all voltages are equal, no current flows. So $\mathbf{Y}_{bus}$ is singular: we can't solve $\mathbf{I} = \mathbf{Y}_{bus}\mathbf{V}$ for $\mathbf{V}$ without fixing one voltage as a reference. This is the reason for the slack bus (see [05_ac_power_flow.md](05_ac_power_flow.md)).
 
-Shunts add to the diagonal only. See [03_network_modelling.md](03_network_modelling.md).
+Shunts add to the diagonal only. See [06_lines_and_shunts.md](06_lines_and_shunts.md).
 
 ## 10. Complex power at each bus in terms of Y and V
 
@@ -517,7 +517,7 @@ $$\boxed{Q_i = |V_i| \sum_k |V_k| \left( G_{ik}\sin\theta_{ik} - B_{ik}\cos\thet
 
 **Check with the $k = i$ term.** $\theta_{ii} = 0$, so $\cos\theta_{ii} = 1$ and $\sin\theta_{ii} = 0$. This term gives $|V_i|^2 G_{ii}$ in $P_i$ and $-|V_i|^2 B_{ii}$ in $Q_i$.
 
-The equations are nonlinear: they have products of $|V|$ terms, and $\sin$ and $\cos$ of the angles. So we can't solve them in one step. The [AC power flow note](04_ac_power_flow.md) solves them with Newton-Raphson.
+The equations are nonlinear: they have products of $|V|$ terms, and $\sin$ and $\cos$ of the angles. So we can't solve them in one step. The [AC power flow note](05_ac_power_flow.md) solves them with Newton-Raphson.
 
 
 ## Conclusion
@@ -532,9 +532,12 @@ $$\boxed{Q_i = |V_i| \sum_k |V_k| \left( G_{ik}\sin\theta_{ik} - B_{ik}\cos\thet
 
 The next notes model real equipment and solve the equations:
 
-- [03_network_modelling.md](03_network_modelling.md): per-unit, three-phase, lines, transformers, shunts and field conventions.
-- [04_ac_power_flow.md](04_ac_power_flow.md): the full nonlinear equations, solved with Newton-Raphson.
-- [05_dc_power_flow.md](05_dc_power_flow.md): a linear approximation for networks with high X/R.
+- [03_balanced_three_phase.md](03_balanced_three_phase.md): why one phase is enough, and field conventions.
+- [04_per_unit.md](04_per_unit.md): the per-unit system.
+- [05_ac_power_flow.md](05_ac_power_flow.md): the full nonlinear equations, solved with Newton-Raphson.
+- [06_lines_and_shunts.md](06_lines_and_shunts.md): the pi model and shunt devices.
+- [07_transformers.md](07_transformers.md): windings, vector groups, taps and phase shift.
+- [08_dc_power_flow.md](08_dc_power_flow.md): a linear approximation for networks with high X/R.
 
 
 ## Appendix: complex number toolkit

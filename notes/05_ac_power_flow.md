@@ -8,13 +8,17 @@ $$\boxed{P_i = |V_i| \sum_k |V_k| \left( G_{ik}\cos\theta_{ik} + B_{ik}\sin\thet
 
 $$\boxed{Q_i = |V_i| \sum_k |V_k| \left( G_{ik}\sin\theta_{ik} - B_{ik}\cos\theta_{ik} \right)}$$
 
-This note solves them in full, with no approximations. The equipment models and per-unit are in [03_network_modelling.md](03_network_modelling.md).
+This note solves them in full, with no approximations. It uses the one-phase model in [03_balanced_three_phase.md](03_balanced_three_phase.md) and the per-unit system in [04_per_unit.md](04_per_unit.md).
+
+The first version handles lines with series impedance $R + jX$ only. [06_lines_and_shunts.md](06_lines_and_shunts.md) and [07_transformers.md](07_transformers.md) extend it.
+
+**Code.** This note and [powerflow.py](../powerflow.py) are written together. Each section names the functions that implement it.
 
 ## What this solver takes from the network model
 
 To cover:
 
-- Everything in [03_network_modelling.md](03_network_modelling.md): R, X and shunt capacitance of lines, transformer impedance, tap and phase shift, shunts
+- Lines: R and X. Later: shunt capacitance, shunts and transformers ([06](06_lines_and_shunts.md), [07](07_transformers.md))
 - P and Q for loads and generators, and |V| setpoints for generators
 - All values in per-unit
 
@@ -75,4 +79,4 @@ To cover:
 To cover:
 
 - Gauss-Seidel: simpler, slower. Compare the iteration count with Newton-Raphson
-- Fast decoupled: uses the X/R decoupling from [05_dc_power_flow.md](05_dc_power_flow.md). Where does it work, and where does it fail?
+- Fast decoupled: uses the X/R decoupling from [08_dc_power_flow.md](08_dc_power_flow.md). Where does it work, and where does it fail?
