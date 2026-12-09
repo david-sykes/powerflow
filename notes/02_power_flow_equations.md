@@ -538,6 +538,7 @@ The next notes model real equipment and solve the equations:
 - [06_lines_and_shunts.md](06_lines_and_shunts.md): the pi model and shunt devices.
 - [07_transformers.md](07_transformers.md): windings, vector groups, taps and phase shift.
 - [08_dc_power_flow.md](08_dc_power_flow.md): a linear approximation for networks with high X/R.
+- [09_fault_analysis.md](09_fault_analysis.md): short-circuit currents.
 
 
 ## Appendix: complex number toolkit

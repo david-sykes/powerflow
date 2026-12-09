@@ -23,11 +23,16 @@ Planned, in build order:
 ### Out of scope
 
 - Dynamic analyses: transient stability, small-signal stability, and harmonic analysis.
+- Single-phase networks. The model is balanced three-phase (or, later, unbalanced three-phase).
 
 ### Constraints
 
 - Each timestep is solved alone.
 - Runtime dependency: `numpy` only. `pandapower` is used only to check results.
+
+## Code
+
+The structure and the reasons for it are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Setup
 

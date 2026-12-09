@@ -11,5 +11,17 @@ dev = [
     "matplotlib>=3.11.2",
     "pandapower>=3.3.3",
     "plotly>=7.1.0",
+    "pytest>=9.2.0",
     "schemdraw>=0.23",
 ]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
